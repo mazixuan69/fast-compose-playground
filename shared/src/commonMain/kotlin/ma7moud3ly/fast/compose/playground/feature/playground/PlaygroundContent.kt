@@ -291,7 +291,8 @@ private fun PreviewPane(
             FastComposePreview(
                 code = code,
                 registry = registry,
-                modifier = Modifier.fillMaxSize()
+                modifier = Modifier.fillMaxSize(),
+                zoom = 0.5f
             )
         }
         if (showCredit) CreditPill(
