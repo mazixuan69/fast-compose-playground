@@ -41,10 +41,13 @@ fun PlaygroundScreen(
     // composable and cannot call `serifFontFamily()` / `codeFontFamily()` itself.
     val serifFont = serifFontFamily()
     val codeFont = codeFontFamily()
+    // TEMP SWAP TEST (2026-11-30): Serif and Monospace deliberately swapped, to tell whether the
+    // registry override reaches the preview at all. If the two News lines swap styles, the override
+    // works and the problem is the font object itself; if nothing changes, the override is not applied.
     val registry = rememberFullRegistry {
         constants<FontFamily.Companion>(
-            "Serif" to serifFont,
-            "Monospace" to codeFont
+            "Serif" to codeFont,
+            "Monospace" to serifFont
         )
     }
     val codeState = viewModel.codeState
