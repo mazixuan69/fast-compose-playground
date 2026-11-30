@@ -8,11 +8,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.launch
 import ma7moud3ly.fast.compose.playground.feature.playground.dialog.ShareDialog
 import ma7moud3ly.fast.compose.playground.feature.playground.model.PlaygroundEvent
 import ma7moud3ly.fast.compose.playground.platform.rememberCopyText
 import ma7moud3ly.fast.compose.playground.ui.theme.codeFontFamily
+import ma7moud3ly.fast.compose.playground.ui.theme.serifFontFamily
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.rememberFullRegistry
 
@@ -31,9 +33,21 @@ fun PlaygroundScreen(
     val snackBarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val copyText = rememberCopyText()
-    val registry = rememberFullRegistry()
-    val codeState = viewModel.codeState
+    // The web preview has no system fonts: the generic families would all fall back to the same
+    // default face. Override them here, on the host side, with the real bundled faces. The library
+    // registers its own `Serif`/`Monospace` first, but the registry checks this registry's entries
+    // before its parent's, so these win. Android is unaffected: its system fonts already work.
+    // The families are built here, outside the registry lambda, because that lambda is not a
+    // composable and cannot call `serifFontFamily()` / `codeFontFamily()` itself.
+    val serifFont = serifFontFamily()
     val codeFont = codeFontFamily()
+    val registry = rememberFullRegistry {
+        constants<FontFamily.Companion>(
+            "Serif" to serifFont,
+            "Monospace" to codeFont
+        )
+    }
+    val codeState = viewModel.codeState
     val problems = code.diagnostics.size + code.logs.count { it.isError || it.isWarning }
 
     // The font arrives once its files are loaded; pass each new value to the editor.
