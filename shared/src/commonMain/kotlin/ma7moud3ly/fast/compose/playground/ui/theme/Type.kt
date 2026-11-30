@@ -12,7 +12,6 @@ import ma7moud3ly.fast.compose.playground.resources.inter_semibold
 import ma7moud3ly.fast.compose.playground.resources.jetbrains_mono_bold
 import ma7moud3ly.fast.compose.playground.resources.jetbrains_mono_italic
 import ma7moud3ly.fast.compose.playground.resources.jetbrains_mono_regular
-import ma7moud3ly.fast.compose.playground.resources.noto_serif_regular
 import org.jetbrains.compose.resources.Font
 
 /**
@@ -25,17 +24,6 @@ fun codeFontFamily(): FontFamily = FontFamily(
     Font(Res.font.jetbrains_mono_regular, FontWeight.Normal, FontStyle.Normal),
     Font(Res.font.jetbrains_mono_italic, FontWeight.Normal, FontStyle.Italic),
     Font(Res.font.jetbrains_mono_bold, FontWeight.Bold, FontStyle.Normal)
-)
-
-/**
- * A real serif face for the previews: Noto Serif, regular weight only.
- * The web preview has no system fonts, so `FontFamily.Serif` would otherwise fall back to the default
- * (Roboto) and look identical to the other generic families. Latin text only: Noto Serif has no Chinese
- * glyphs, and bold/italic serif text still falls back for now.
- */
-@Composable
-fun serifFontFamily(): FontFamily = FontFamily(
-    Font(Res.font.noto_serif_regular, FontWeight.Normal, FontStyle.Normal)
 )
 
 /** The font of every text that is not code: Inter, in a regular and a semi-bold face. */
