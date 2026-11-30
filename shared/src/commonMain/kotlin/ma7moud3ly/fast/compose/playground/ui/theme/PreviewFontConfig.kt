@@ -24,8 +24,9 @@ data class PreviewFontMapping(
 /**
  * The fonts the web preview uses for the generic families. The web has no system fonts, so without
  * this every generic family falls back to the same default face.
- * Latin text only: neither Noto Serif nor JetBrains Mono has Chinese glyphs here. Monospace has no
- * bold-italic file, so bold italic monospace falls back to bold.
+ * Latin text only, except for the scheme 3 test below: Serif also has a Noto Serif SC subset
+ * covering only 你好世界, to test whether a remote TTF subset renders through the byte route.
+ * Monospace has no bold-italic file, so bold italic monospace falls back to bold.
  */
 val previewFontMappings: List<PreviewFontMapping> = listOf(
     PreviewFontMapping(
@@ -36,6 +37,7 @@ val previewFontMappings: List<PreviewFontMapping> = listOf(
             PreviewFontFile("font/noto_serif_bold.ttf", FontWeight.Bold, FontStyle.Normal),
             PreviewFontFile("font/noto_serif_italic.ttf", FontWeight.Normal, FontStyle.Italic),
             PreviewFontFile("font/noto_serif_bolditalic.ttf", FontWeight.Bold, FontStyle.Italic),
+            PreviewFontFile("font/noto_serif_sc_nihao.ttf", FontWeight.Normal, FontStyle.Normal),
         )
     ),
     PreviewFontMapping(
