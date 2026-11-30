@@ -44,6 +44,7 @@ fun PlaygroundScreen(
     // TEMP SWAP TEST (2026-11-30): Serif and Monospace deliberately swapped, to tell whether the
     // registry override reaches the preview at all. If the two News lines swap styles, the override
     // works and the problem is the font object itself; if nothing changes, the override is not applied.
+    // (Fresh push: run #10's deploy failed twice on artifact metadata, so this re-triggers a clean run.)
     val registry = rememberFullRegistry {
         constants<FontFamily.Companion>(
             "Serif" to codeFont,
