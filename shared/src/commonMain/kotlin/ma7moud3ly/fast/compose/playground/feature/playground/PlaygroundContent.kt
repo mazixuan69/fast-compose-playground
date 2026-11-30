@@ -1,6 +1,7 @@
 package ma7moud3ly.fast.compose.playground.feature.playground
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -20,7 +21,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentOf
@@ -31,8 +34,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.ma7moud3ly.nemo.NemoCodeEditor
 import io.ma7moud3ly.nemo.model.CodeState
 import io.ma7moud3ly.nemo.model.EditorSettings
@@ -40,6 +45,7 @@ import io.ma7moud3ly.nemo.model.EditorTheme
 import io.ma7moud3ly.nemo.model.EditorThemes
 import io.ma7moud3ly.nemo.model.Language
 import io.ma7moud3ly.nemo.search.FindReplaceDialog
+import ma7moud3ly.fast.compose.bindings.resources.MemoryResources
 import ma7moud3ly.fast.compose.interpreter.Registry
 import ma7moud3ly.fast.compose.playground.feature.playground.dialog.DetailsDialog
 import ma7moud3ly.fast.compose.playground.feature.playground.components.FAST_COMPOSE_URL
@@ -60,12 +66,14 @@ import ma7moud3ly.fast.compose.playground.resources.mode_split
 import ma7moud3ly.fast.compose.playground.ui.components.CreditPill
 import ma7moud3ly.fast.compose.playground.ui.components.SplitPane
 import ma7moud3ly.fast.compose.playground.ui.theme.AppTheme
+import ma7moud3ly.fast.compose.playground.ui.theme.codeFontFamily
 import ma7moud3ly.fast.compose.playground.ui.theme.AppThemes
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.FastComposeLogs
 import ma7moud3ly.fast.compose.ui.FastComposePreview
 import ma7moud3ly.fast.compose.ui.rememberComposeCode
 import ma7moud3ly.fast.compose.ui.rememberFullRegistry
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 import org.jetbrains.compose.resources.stringResource
 
 /** A window narrower than this gets the compact page: stacked panes and smaller buttons. */
@@ -261,6 +269,7 @@ internal fun PlaygroundContent(
  * Every `@Preview` of [code], on the theme's background with a grid of dots, with a credit to Fast Compose in the
  * corner when [showCredit]. A new [runs] value restarts them, resetting their state and animations.
  */
+@OptIn(ExperimentalResourceApi::class)
 @Composable
 private fun PreviewPane(
     code: ComposeCode,
@@ -268,8 +277,24 @@ private fun PreviewPane(
     runs: Int,
     showCredit: Boolean
 ) {
+    // TEMP FONT TEST (2026-11-30): remove this block when the test is done.
+    // Test 1 (host): draw with the host's own JetBrains Mono, outside the preview.
+    // Test 2 (interpreter): feed the same file to the preview as R.font.mono.
+    var monoBytes by remember { mutableStateOf<ByteArray?>(null) }
+    LaunchedEffect(Unit) {
+        monoBytes = try {
+            Res.readBytes("font/jetbrains_mono_regular.ttf")
+        } catch (e: Exception) {
+            null
+        }
+    }
+    val testResources = remember(monoBytes) {
+        MemoryResources().apply {
+            monoBytes?.let { put("font/mono.ttf", it) }
+        }
+    }
     val dots = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.12f)
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
@@ -287,21 +312,41 @@ private fun PreviewPane(
                 }
             }
     ) {
-        key(runs) {
-            FastComposePreview(
-                code = code,
-                registry = registry,
-                modifier = Modifier.fillMaxSize(),
-                zoom = 0.5f
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surface)
+                .padding(12.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            Text("Test 1 - host draws JetBrains Mono:", fontSize = 12.sp, color = Color.Gray)
+            Text("iiiiiiiiii", fontFamily = codeFontFamily(), fontSize = 28.sp)
+            Text("WWWWWWWWWW", fontFamily = codeFontFamily(), fontSize = 28.sp)
+            Text(
+                if (monoBytes == null) "Font file loading..." else "Font file loaded, preview uses R.font.mono",
+                fontSize = 12.sp,
+                color = Color.Gray
             )
         }
-        if (showCredit) CreditPill(
-            icon = Icons.Outlined.Bolt,
-            text = stringResource(Res.string.credit_fast_compose),
-            url = FAST_COMPOSE_URL,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .padding(end = 12.dp, bottom = 12.dp)
-        )
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Box(modifier = Modifier.fillMaxWidth().weight(1f)) {
+            key(runs) {
+                FastComposePreview(
+                    code = code,
+                    registry = registry,
+                    resources = testResources,
+                    modifier = Modifier.fillMaxSize(),
+                    zoom = 0.5f
+                )
+            }
+            if (showCredit) CreditPill(
+                icon = Icons.Outlined.Bolt,
+                text = stringResource(Res.string.credit_fast_compose),
+                url = FAST_COMPOSE_URL,
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 12.dp, bottom = 12.dp)
+            )
+        }
     }
 }
