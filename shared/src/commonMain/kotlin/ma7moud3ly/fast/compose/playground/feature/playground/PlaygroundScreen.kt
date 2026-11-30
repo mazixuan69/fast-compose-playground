@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import kotlinx.coroutines.launch
 import ma7moud3ly.fast.compose.playground.feature.playground.dialog.ShareDialog
@@ -41,14 +42,18 @@ fun PlaygroundScreen(
     // composable and cannot call `serifFontFamily()` / `codeFontFamily()` itself.
     val serifFont = serifFontFamily()
     val codeFont = codeFontFamily()
-    // TEMP SWAP TEST (2026-11-30): Serif and Monospace deliberately swapped, to tell whether the
-    // registry override reaches the preview at all. If the two News lines swap styles, the override
-    // works and the problem is the font object itself; if nothing changes, the override is not applied.
-    // (Fresh push: run #10's deploy failed twice on artifact metadata, so this re-triggers a clean run.)
+    // TEMP SWAP TEST (2026-11-30): Serif and Monospace deliberately swapped, plus Color.Red mapped
+    // to Blue, to tell whether the registry override reaches the preview at all. If the two News
+    // lines swap styles, the override works and the problem is the font object itself; if Red text
+    // turns blue but fonts do not swap, the registry works and only the fonts fail; if nothing
+    // changes, the override is not applied at all.
     val registry = rememberFullRegistry {
         constants<FontFamily.Companion>(
             "Serif" to codeFont,
             "Monospace" to serifFont
+        )
+        constants<Color.Companion>(
+            "Red" to Color.Blue
         )
     }
     val codeState = viewModel.codeState
