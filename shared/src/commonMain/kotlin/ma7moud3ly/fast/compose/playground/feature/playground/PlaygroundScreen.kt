@@ -18,10 +18,10 @@ import ma7moud3ly.fast.compose.playground.platform.isAndroid
 import ma7moud3ly.fast.compose.playground.platform.rememberCopyText
 import ma7moud3ly.fast.compose.playground.ui.theme.codeFontFamily
 import ma7moud3ly.fast.compose.playground.ui.theme.fontFamilyFromBytes
+import ma7moud3ly.fast.compose.playground.resources.Res
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.rememberFullRegistry
-import org.jetbrains.compose.resources.Res
-import org.jetbrains.compose.resources.readBytes
+import org.jetbrains.compose.resources.ExperimentalResourceApi
 
 /** The background of a line with an error, in the editor. */
 private const val ERROR_LINE_COLOR = 0x40E53935L
@@ -30,6 +30,7 @@ private const val ERROR_LINE_COLOR = 0x40E53935L
  * The playground: keeps [code] up to date with the editor, marks the lines with errors, opens the logs when there are
  * problems, and carries out the events that need the screen, such as opening the share dialog.
  */
+@OptIn(ExperimentalResourceApi::class)
 @Composable
 fun PlaygroundScreen(
     viewModel: PlaygroundViewModel,
