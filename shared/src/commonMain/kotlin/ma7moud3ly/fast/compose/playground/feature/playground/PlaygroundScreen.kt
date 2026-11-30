@@ -16,8 +16,10 @@ import ma7moud3ly.fast.compose.playground.feature.playground.model.PlaygroundEve
 import ma7moud3ly.fast.compose.playground.platform.currentPlatform
 import ma7moud3ly.fast.compose.playground.platform.isAndroid
 import ma7moud3ly.fast.compose.playground.platform.rememberCopyText
+import ma7moud3ly.fast.compose.playground.ui.theme.PreviewFontData
 import ma7moud3ly.fast.compose.playground.ui.theme.codeFontFamily
 import ma7moud3ly.fast.compose.playground.ui.theme.fontFamilyFromBytes
+import ma7moud3ly.fast.compose.playground.ui.theme.previewFontMappings
 import ma7moud3ly.fast.compose.playground.resources.Res
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.rememberFullRegistry
@@ -50,19 +52,25 @@ fun PlaygroundScreen(
     // red text turned blue. What failed before was the font object: a family built from a resource
     // reference does not render inside previews, so these families are built from the font files'
     // bytes instead, the same way the preview's interpreter builds `Font(R.font.x)`.)
-    // The bytes load after the first frame, so the preview is rebuilt once they arrive.
-    var serifBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var monoBytes by remember { mutableStateOf<ByteArray?>(null) }
+    // Which fonts are used lives in `previewFontMappings`: add a file and one line there, and it
+    // works. The bytes load after the first frame, so the preview is rebuilt once they arrive.
+    var previewFonts by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
+    var fontsLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!currentPlatform.isAndroid) {
-            serifBytes = runCatching { Res.readBytes("font/noto_serif_regular.ttf") }.getOrNull()
-            monoBytes = runCatching { Res.readBytes("font/jetbrains_mono_regular.ttf") }.getOrNull()
+            previewFonts = previewFontMappings.associate { mapping ->
+                val fonts = mapping.files.mapNotNull { file ->
+                    runCatching { Res.readBytes(file.path) }.getOrNull()?.let { bytes ->
+                        PreviewFontData(file.path, bytes, file.weight, file.style)
+                    }
+                }
+                mapping.familyName to
+                    if (fonts.isEmpty()) mapping.fallback
+                    else fontFamilyFromBytes(fonts, mapping.fallback)
+            }
+            fontsLoaded = true
         }
     }
-    val serifFamily = serifBytes?.let { fontFamilyFromBytes("noto-serif", it, FontFamily.Serif) }
-        ?: FontFamily.Serif
-    val monoFamily = monoBytes?.let { fontFamilyFromBytes("jetbrains-mono", it, FontFamily.Monospace) }
-        ?: FontFamily.Monospace
 
     // The font arrives once its files are loaded; pass each new value to the editor.
     LaunchedEffect(codeFont) {
@@ -91,11 +99,12 @@ fun PlaygroundScreen(
         )
     }
 
-    key(serifFamily, monoFamily) {
+    key(fontsLoaded) {
         val registry = rememberFullRegistry {
             constants<FontFamily.Companion>(
-                "Serif" to serifFamily,
-                "Monospace" to monoFamily
+                *previewFontMappings.map { mapping ->
+                    mapping.familyName to (previewFonts[mapping.familyName] ?: mapping.fallback)
+                }.toTypedArray()
             )
         }
         PlaygroundContent(
