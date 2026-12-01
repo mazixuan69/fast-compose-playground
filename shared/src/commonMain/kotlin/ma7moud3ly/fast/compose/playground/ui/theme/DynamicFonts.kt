@@ -26,6 +26,30 @@ val remoteSerifRegular = RemoteFont(
     cacheKey = "noto-serif-sc-400-v36"
 )
 
+/** Serif Bold: the whole Noto Serif SC bold file, 14.8 MB. */
+val remoteSerifBold = RemoteFont(
+    familyName = "Serif",
+    weight = FontWeight.Bold,
+    url = "https://fonts.gstatic.com/s/notoserifsc/v36/H4cyBXePl9DZ0Xe7gG9cyOj7uK2-n-D2rd4FY7RlrCWv.ttf",
+    cacheKey = "noto-serif-sc-700-v36"
+)
+
+/** SansSerif Regular: the whole Noto Sans SC file, 10.5 MB. */
+val remoteSansRegular = RemoteFont(
+    familyName = "SansSerif",
+    weight = FontWeight.Normal,
+    url = "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaG9_FnYw.ttf",
+    cacheKey = "noto-sans-sc-400-v41"
+)
+
+/** SansSerif Bold: the whole Noto Sans SC bold file, 10.5 MB. */
+val remoteSansBold = RemoteFont(
+    familyName = "SansSerif",
+    weight = FontWeight.Bold,
+    url = "https://fonts.gstatic.com/s/notosanssc/v41/k3kCo84MPvpLmixcA63oeAL7Iqp5IZJF9bmaGzjCnYw.ttf",
+    cacheKey = "noto-sans-sc-700-v41"
+)
+
 /**
  * True when [code] has characters that need a Chinese font: CJK ideographs, Hiragana, Katakana,
  * Hangul, CJK punctuation, or full-width forms. Latin text alone returns false.
@@ -37,6 +61,31 @@ fun codeNeedsCjkFont(code: String): Boolean = code.any { ch ->
 
 /** True when [code] uses the Serif family. */
 fun codeUsesSerif(code: String): Boolean = code.contains("FontFamily.Serif")
+
+/** True when [code] uses the SansSerif family. */
+fun codeUsesSansSerif(code: String): Boolean = code.contains("FontFamily.SansSerif")
+
+/** True when [code] uses a bold weight anywhere. */
+fun codeUsesBold(code: String): Boolean = code.contains("FontWeight.Bold")
+
+/**
+ * The remote fonts the preview code needs: one per family and weight it uses with Chinese
+ * characters. No Chinese, or no explicit family, means an empty list: the default text already
+ * falls back to a plain sans face on its own.
+ */
+fun remoteFontsNeededFor(code: String): List<RemoteFont> {
+    if (!codeNeedsCjkFont(code)) return emptyList()
+    val needed = mutableListOf<RemoteFont>()
+    if (codeUsesSerif(code)) {
+        needed += remoteSerifRegular
+        if (codeUsesBold(code)) needed += remoteSerifBold
+    }
+    if (codeUsesSansSerif(code)) {
+        needed += remoteSansRegular
+        if (codeUsesBold(code)) needed += remoteSansBold
+    }
+    return needed
+}
 
 /**
  * Downloads the file at [url], or null when it can't be fetched or isn't a TTF/OTF file.

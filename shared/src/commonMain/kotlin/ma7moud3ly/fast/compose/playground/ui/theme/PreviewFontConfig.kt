@@ -49,4 +49,11 @@ val previewFontMappings: List<PreviewFontMapping> = listOf(
             PreviewFontFile("font/jetbrains_mono_italic.ttf", FontWeight.Normal, FontStyle.Italic),
         )
     ),
+    PreviewFontMapping(
+        familyName = "SansSerif",
+        fallback = FontFamily.SansSerif,
+        // No bundled files: the Latin face is the web default, and Chinese comes from the
+        // downloaded Noto Sans SC file (see DynamicFonts) when the code uses Chinese.
+        files = listOf()
+    ),
 )

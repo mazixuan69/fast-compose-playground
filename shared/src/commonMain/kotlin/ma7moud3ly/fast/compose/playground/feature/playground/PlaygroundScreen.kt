@@ -23,11 +23,10 @@ import ma7moud3ly.fast.compose.playground.ui.theme.PreviewFontData
 import ma7moud3ly.fast.compose.playground.ui.theme.cachedFontBytes
 import ma7moud3ly.fast.compose.playground.ui.theme.codeFontFamily
 import ma7moud3ly.fast.compose.playground.ui.theme.codeNeedsCjkFont
-import ma7moud3ly.fast.compose.playground.ui.theme.codeUsesSerif
 import ma7moud3ly.fast.compose.playground.ui.theme.fetchFontBytes
 import ma7moud3ly.fast.compose.playground.ui.theme.fontFamilyFromBytes
 import ma7moud3ly.fast.compose.playground.ui.theme.previewFontMappings
-import ma7moud3ly.fast.compose.playground.ui.theme.remoteSerifRegular
+import ma7moud3ly.fast.compose.playground.ui.theme.remoteFontsNeededFor
 import ma7moud3ly.fast.compose.playground.ui.theme.storeFontBytes
 import ma7moud3ly.fast.compose.playground.resources.Res
 import ma7moud3ly.fast.compose.ui.ComposeCode
@@ -66,8 +65,8 @@ fun PlaygroundScreen(
     var previewFonts by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
     var bundledFontData by remember { mutableStateOf<Map<String, List<PreviewFontData>>>(emptyMap()) }
     var fontsLoaded by remember { mutableStateOf(false) }
-    var dynamicSerifBytes by remember { mutableStateOf<ByteArray?>(null) }
-    var dynamicSerifLoading by remember { mutableStateOf(false) }
+    var dynamicFontBytes by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
+    var dynamicFontsLoading by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         if (!currentPlatform.isAndroid) {
             bundledFontData = previewFontMappings.associate { mapping ->
@@ -86,41 +85,40 @@ fun PlaygroundScreen(
         }
     }
 
-    // Scheme 3, step 1: when the code uses Chinese with the Serif family, download the whole
-    // Noto Serif SC file once (14.8 MB the first time), cache it in the browser, and swap it in
-    // as the Serif Regular face. It already holds Latin too, so one file covers both scripts.
-    // While it loads, or when it can't be fetched, the preview keeps the bundled fonts and the
-    // Chinese falls back to the plain sans face, so a failed download never breaks the preview.
+    // Scheme 3: when the code uses Chinese with a mapped family, download the whole matching
+    // Noto SC file once (10-15 MB the first time), cache it in the browser, and swap it in as
+    // that family's face for its weight. Each file already holds Latin too, so one file covers
+    // both scripts. While it loads, or when it can't be fetched, the preview keeps the bundled
+    // fonts and the Chinese falls back to the plain sans face, so a failed download never
+    // breaks the preview.
     LaunchedEffect(codeState.code) {
-        if (currentPlatform.isAndroid || !fontsLoaded) return@LaunchedEffect
-        if (dynamicSerifBytes != null || dynamicSerifLoading) return@LaunchedEffect
-        if (!codeNeedsCjkFont(codeState.code) || !codeUsesSerif(codeState.code)) return@LaunchedEffect
+        if (currentPlatform.isAndroid || !fontsLoaded || dynamicFontsLoading) return@LaunchedEffect
+        val needed = remoteFontsNeededFor(codeState.code)
+            .filter { it.cacheKey !in dynamicFontBytes }
+        if (needed.isEmpty()) return@LaunchedEffect
         delay(500)
-        if (!codeNeedsCjkFont(codeState.code) || !codeUsesSerif(codeState.code)) return@LaunchedEffect
-        dynamicSerifLoading = true
-        val bytes = cachedFontBytes(remoteSerifRegular.cacheKey)
-            ?: fetchFontBytes(remoteSerifRegular.url)?.also {
-                storeFontBytes(remoteSerifRegular.cacheKey, it)
-            }
-        if (bytes != null) {
-            dynamicSerifBytes = bytes
-            val serifData = bundledFontData["Serif"].orEmpty().map { data ->
-                if (data.weight == FontWeight.Normal && data.style == FontStyle.Normal) {
-                    data.copy(bytes = bytes)
-                } else {
-                    data
+        val fresh = remoteFontsNeededFor(codeState.code)
+            .filter { it.cacheKey !in dynamicFontBytes }
+        if (fresh.isEmpty()) return@LaunchedEffect
+        dynamicFontsLoading = true
+        for (font in fresh) {
+            val bytes = cachedFontBytes(font.cacheKey)
+                ?: fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
+            if (bytes != null) {
+                dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
+                val data = bundledFontData[font.familyName].orEmpty().map { d ->
+                    if (d.weight == font.weight && d.style == FontStyle.Normal) d.copy(bytes = bytes) else d
                 }
+                val finalData = if (data.any { it.weight == font.weight && it.style == FontStyle.Normal }) {
+                    data
+                } else {
+                    data + PreviewFontData(font.cacheKey, bytes, font.weight, FontStyle.Normal)
+                }
+                val mapping = previewFontMappings.first { it.familyName == font.familyName }
+                previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
             }
-            val finalData = if (serifData.any { it.weight == FontWeight.Normal && it.style == FontStyle.Normal }) {
-                serifData
-            } else {
-                serifData + PreviewFontData(
-                    remoteSerifRegular.cacheKey, bytes, FontWeight.Normal, FontStyle.Normal
-                )
-            }
-            previewFonts = previewFonts + ("Serif" to fontFamilyFromBytes(finalData, FontFamily.Serif))
         }
-        dynamicSerifLoading = false
+        dynamicFontsLoading = false
     }
 
     // The font arrives once its files are loaded; pass each new value to the editor.
@@ -150,7 +148,7 @@ fun PlaygroundScreen(
         )
     }
 
-    key(fontsLoaded, dynamicSerifBytes) {
+    key(fontsLoaded, dynamicFontBytes) {
         val registry = rememberFullRegistry {
             constants<FontFamily.Companion>(
                 *previewFontMappings.map { mapping ->
