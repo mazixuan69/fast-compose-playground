@@ -63,6 +63,11 @@ fun PlaygroundScreen(
     // works. The bytes load after the first frame, so the preview is rebuilt once they arrive.
     var previewFonts by remember { mutableStateOf<Map<String, FontFamily>>(emptyMap()) }
     var bundledFontData by remember { mutableStateOf<Map<String, List<PreviewFontData>>>(emptyMap()) }
+    // The per-family font list as it stands now, including any downloaded files swapped in so
+    // far. Each swap must start from this, not from bundledFontData: rebuilding from the bundled
+    // files would throw away a swap done a moment earlier in the same run (e.g. swapping Bold
+    // in would put the bundled Latin Regular back and Regular Chinese would lose its serif).
+    var currentFontData by remember { mutableStateOf<Map<String, List<PreviewFontData>>>(emptyMap()) }
     var fontsLoaded by remember { mutableStateOf(false) }
     var dynamicFontBytes by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
     var dynamicFontsLoading by remember { mutableStateOf(false) }
@@ -75,6 +80,7 @@ fun PlaygroundScreen(
                     }
                 }
             }
+            currentFontData = bundledFontData
             previewFonts = bundledFontData.mapValues { (name, fonts) ->
                 val mapping = previewFontMappings.first { it.familyName == name }
                 if (fonts.isEmpty()) mapping.fallback
@@ -113,7 +119,7 @@ fun PlaygroundScreen(
                     // old bundled file's path: the font loader remembers faces by identity, so
                     // reusing the old path would keep drawing the old bundled file instead of
                     // the downloaded full file.
-                    val data = bundledFontData[font.familyName].orEmpty().map { d ->
+                    val data = currentFontData[font.familyName].orEmpty().map { d ->
                         if (d.weight == font.weight && d.style == FontStyle.Normal) {
                             d.copy(identity = font.cacheKey, bytes = bytes)
                         } else d
@@ -123,6 +129,7 @@ fun PlaygroundScreen(
                     } else {
                         data + PreviewFontData(font.cacheKey, bytes, font.weight, FontStyle.Normal)
                     }
+                    currentFontData = currentFontData + (font.familyName to finalData)
                     val mapping = previewFontMappings.first { it.familyName == font.familyName }
                     previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
                 }
