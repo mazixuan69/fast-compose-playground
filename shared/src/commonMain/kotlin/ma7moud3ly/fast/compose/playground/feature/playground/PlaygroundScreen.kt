@@ -119,6 +119,7 @@ fun PlaygroundScreen(
         if (fresh.isEmpty()) return@LaunchedEffect
         dynamicFontsLoading = true
         try {
+            val swapped = mutableListOf<String>()
             for (font in fresh) {
                 fontStatus = "动态字体：查缓存 ${font.familyName}…"
                 val cached = cachedFontBytes(font.cacheKey)
@@ -131,8 +132,14 @@ fun PlaygroundScreen(
                 }
                 if (bytes != null) {
                     dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
+                    // The swapped-in file gets a new identity (the download's cache key), not the
+                    // old bundled file's path: the font loader remembers faces by identity, so
+                    // reusing the old path would keep drawing the old bundled subset (Latin +
+                    // 你好世界) instead of the downloaded full file.
                     val data = bundledFontData[font.familyName].orEmpty().map { d ->
-                        if (d.weight == font.weight && d.style == FontStyle.Normal) d.copy(bytes = bytes) else d
+                        if (d.weight == font.weight && d.style == FontStyle.Normal) {
+                            d.copy(identity = font.cacheKey, bytes = bytes)
+                        } else d
                     }
                     val finalData = if (data.any { it.weight == font.weight && it.style == FontStyle.Normal }) {
                         data
@@ -141,11 +148,15 @@ fun PlaygroundScreen(
                     }
                     val mapping = previewFontMappings.first { it.familyName == font.familyName }
                     previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
+                    swapped += font.familyName
                     fontStatus = "动态字体：已换上 ${font.familyName}（${bytes.size / 1024 / 1024}MB）"
                 } else {
                     fontStatus = "动态字体：${font.familyName} 下载失败"
                 }
             }
+            // One stable summary at the end: the per-font message is overwritten by the next
+            // font's message before the snackbar can show it, so only the last font was visible.
+            if (swapped.isNotEmpty()) fontStatus = "动态字体：已换上 ${swapped.joinToString("、")}"
         } finally {
             dynamicFontsLoading = false
         }
