@@ -1,5 +1,6 @@
 package ma7moud3ly.fast.compose.playground.feature.playground
 
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -67,6 +68,12 @@ fun PlaygroundScreen(
     var fontsLoaded by remember { mutableStateOf(false) }
     var dynamicFontBytes by remember { mutableStateOf<Map<String, ByteArray>>(emptyMap()) }
     var dynamicFontsLoading by remember { mutableStateOf(false) }
+    // Temporary debug: shows which step the dynamic font download is on, so a failed download
+    // can be seen on the screen instead of guessed from the rendered text. Remove once fixed.
+    var fontStatus by remember { mutableStateOf("动态字体：准备中") }
+    LaunchedEffect(fontStatus) {
+        snackBarHostState.showSnackbar(fontStatus, duration = SnackbarDuration.Indefinite)
+    }
     LaunchedEffect(Unit) {
         if (!currentPlatform.isAndroid) {
             bundledFontData = previewFontMappings.associate { mapping ->
@@ -95,10 +102,18 @@ fun PlaygroundScreen(
     // the address bar, the first run happens before the bundled fonts finish loading and must
     // run again once they are ready, or the download would never start.
     LaunchedEffect(codeState.code, fontsLoaded) {
-        if (currentPlatform.isAndroid || !fontsLoaded || dynamicFontsLoading) return@LaunchedEffect
+        if (currentPlatform.isAndroid) return@LaunchedEffect
+        if (!fontsLoaded) {
+            fontStatus = "动态字体：等字加载完…"
+            return@LaunchedEffect
+        }
+        if (dynamicFontsLoading) return@LaunchedEffect
         val needed = remoteFontsNeededFor(codeState.code)
             .filter { it.cacheKey !in dynamicFontBytes }
-        if (needed.isEmpty()) return@LaunchedEffect
+        if (needed.isEmpty()) {
+            if (dynamicFontBytes.isEmpty()) fontStatus = "动态字体：这段代码不用下载"
+            return@LaunchedEffect
+        }
         delay(500)
         val fresh = remoteFontsNeededFor(codeState.code)
             .filter { it.cacheKey !in dynamicFontBytes }
@@ -106,8 +121,15 @@ fun PlaygroundScreen(
         dynamicFontsLoading = true
         try {
             for (font in fresh) {
-                val bytes = cachedFontBytes(font.cacheKey)
-                    ?: fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
+                fontStatus = "动态字体：查缓存 ${font.familyName}…"
+                val cached = cachedFontBytes(font.cacheKey)
+                val bytes = if (cached != null) {
+                    fontStatus = "动态字体：缓存里有 ${font.familyName}，换上…"
+                    cached
+                } else {
+                    fontStatus = "动态字体：下载 ${font.familyName}（约${if (font.familyName == "Serif") 15 else 11}MB）…"
+                    fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
+                }
                 if (bytes != null) {
                     dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
                     val data = bundledFontData[font.familyName].orEmpty().map { d ->
@@ -120,6 +142,9 @@ fun PlaygroundScreen(
                     }
                     val mapping = previewFontMappings.first { it.familyName == font.familyName }
                     previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
+                    fontStatus = "动态字体：已换上 ${font.familyName}（${bytes.size / 1024 / 1024}MB）"
+                } else {
+                    fontStatus = "动态字体：${font.familyName} 下载失败"
                 }
             }
         } finally {
