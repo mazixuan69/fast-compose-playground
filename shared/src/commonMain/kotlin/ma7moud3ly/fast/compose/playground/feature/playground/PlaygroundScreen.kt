@@ -91,7 +91,10 @@ fun PlaygroundScreen(
     // both scripts. While it loads, or when it can't be fetched, the preview keeps the bundled
     // fonts and the Chinese falls back to the plain sans face, so a failed download never
     // breaks the preview.
-    LaunchedEffect(codeState.code) {
+    // The effect also watches fontsLoaded: when the page opens with the test code already in
+    // the address bar, the first run happens before the bundled fonts finish loading and must
+    // run again once they are ready, or the download would never start.
+    LaunchedEffect(codeState.code, fontsLoaded) {
         if (currentPlatform.isAndroid || !fontsLoaded || dynamicFontsLoading) return@LaunchedEffect
         val needed = remoteFontsNeededFor(codeState.code)
             .filter { it.cacheKey !in dynamicFontBytes }
@@ -101,24 +104,27 @@ fun PlaygroundScreen(
             .filter { it.cacheKey !in dynamicFontBytes }
         if (fresh.isEmpty()) return@LaunchedEffect
         dynamicFontsLoading = true
-        for (font in fresh) {
-            val bytes = cachedFontBytes(font.cacheKey)
-                ?: fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
-            if (bytes != null) {
-                dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
-                val data = bundledFontData[font.familyName].orEmpty().map { d ->
-                    if (d.weight == font.weight && d.style == FontStyle.Normal) d.copy(bytes = bytes) else d
+        try {
+            for (font in fresh) {
+                val bytes = cachedFontBytes(font.cacheKey)
+                    ?: fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
+                if (bytes != null) {
+                    dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
+                    val data = bundledFontData[font.familyName].orEmpty().map { d ->
+                        if (d.weight == font.weight && d.style == FontStyle.Normal) d.copy(bytes = bytes) else d
+                    }
+                    val finalData = if (data.any { it.weight == font.weight && it.style == FontStyle.Normal }) {
+                        data
+                    } else {
+                        data + PreviewFontData(font.cacheKey, bytes, font.weight, FontStyle.Normal)
+                    }
+                    val mapping = previewFontMappings.first { it.familyName == font.familyName }
+                    previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
                 }
-                val finalData = if (data.any { it.weight == font.weight && it.style == FontStyle.Normal }) {
-                    data
-                } else {
-                    data + PreviewFontData(font.cacheKey, bytes, font.weight, FontStyle.Normal)
-                }
-                val mapping = previewFontMappings.first { it.familyName == font.familyName }
-                previewFonts = previewFonts + (font.familyName to fontFamilyFromBytes(finalData, mapping.fallback))
             }
+        } finally {
+            dynamicFontsLoading = false
         }
-        dynamicFontsLoading = false
     }
 
     // The font arrives once its files are loaded; pass each new value to the editor.
