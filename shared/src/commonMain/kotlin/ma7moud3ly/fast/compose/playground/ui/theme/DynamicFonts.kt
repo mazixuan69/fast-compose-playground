@@ -88,13 +88,11 @@ fun remoteFontsNeededFor(code: String): List<RemoteFont> {
 }
 
 /**
- * Downloads the file at [url], or null when it can't be fetched or isn't a TTF/OTF file.
- * Web only; null on every other platform.
+ * Downloads the file at [url] and stores it under [cacheKey] for later visits, or null when it
+ * can't be fetched or isn't a TTF/OTF file. Web only; null on every other platform.
+ * A failed store does not fail the download: the bytes are still returned, just not cached.
  */
-expect suspend fun fetchFontBytes(url: String): ByteArray?
+expect suspend fun fetchFontBytes(url: String, cacheKey: String): ByteArray?
 
 /** The cached bytes for [key], or null when nothing is cached. Web only; null elsewhere. */
 expect suspend fun cachedFontBytes(key: String): ByteArray?
-
-/** Stores [bytes] under [key] for later visits. Does nothing when it can't be stored. */
-expect suspend fun storeFontBytes(key: String, bytes: ByteArray)

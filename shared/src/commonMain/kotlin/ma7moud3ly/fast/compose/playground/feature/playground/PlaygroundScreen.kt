@@ -28,7 +28,6 @@ import ma7moud3ly.fast.compose.playground.ui.theme.fetchFontBytes
 import ma7moud3ly.fast.compose.playground.ui.theme.fontFamilyFromBytes
 import ma7moud3ly.fast.compose.playground.ui.theme.previewFontMappings
 import ma7moud3ly.fast.compose.playground.ui.theme.remoteFontsNeededFor
-import ma7moud3ly.fast.compose.playground.ui.theme.storeFontBytes
 import ma7moud3ly.fast.compose.playground.resources.Res
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.rememberFullRegistry
@@ -128,7 +127,7 @@ fun PlaygroundScreen(
                     cached
                 } else {
                     fontStatus = "动态字体：下载 ${font.familyName}（约${if (font.familyName == "Serif") 15 else 11}MB）…"
-                    fetchFontBytes(font.url)?.also { storeFontBytes(font.cacheKey, it) }
+                    fetchFontBytes(font.url, font.cacheKey)
                 }
                 if (bytes != null) {
                     dynamicFontBytes = dynamicFontBytes + (font.cacheKey to bytes)
