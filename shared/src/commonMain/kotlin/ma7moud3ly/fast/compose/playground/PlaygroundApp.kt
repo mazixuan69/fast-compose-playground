@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ma7moud3ly.fast.compose.playground.feature.playground.PlaygroundScreen
 import ma7moud3ly.fast.compose.playground.feature.playground.PlaygroundViewModel
+import ma7moud3ly.fast.compose.playground.model.PreludeSources
 import ma7moud3ly.fast.compose.playground.ui.theme.AppTheme
 import ma7moud3ly.fast.compose.ui.ComposeCode
 import ma7moud3ly.fast.compose.ui.rememberComposeCode
@@ -16,7 +17,8 @@ import ma7moud3ly.fast.compose.ui.rememberComposeCode
 @Composable
 fun PlaygroundApp(
     viewModel: PlaygroundViewModel = viewModel { PlaygroundViewModel() },
-    code: ComposeCode = rememberComposeCode(viewModel.codeState.code)
+    // the prelude (the user's theme) is served as extra files, so previews can import AppTheme
+    code: ComposeCode = rememberComposeCode(viewModel.codeState.code, path = "Main.kt", sources = PreludeSources)
 ) {
     AppTheme(theme = viewModel.theme) {
         PlaygroundScreen(viewModel = viewModel, code = code)

@@ -13,6 +13,7 @@ import androidx.compose.ui.window.application
 import androidx.compose.ui.window.rememberWindowState
 import androidx.lifecycle.viewmodel.compose.viewModel
 import ma7moud3ly.fast.compose.playground.feature.playground.PlaygroundViewModel
+import ma7moud3ly.fast.compose.playground.model.PreludeSources
 import ma7moud3ly.fast.compose.playground.resources.Res
 import ma7moud3ly.fast.compose.playground.resources.logo
 import ma7moud3ly.fast.compose.ui.ComposeCode
@@ -41,7 +42,7 @@ fun main() = application {
             state = rememberWindowState(placement = WindowPlacement.Maximized)
         ) {
             val viewModel = viewModel { PlaygroundViewModel() }
-            val code = rememberComposeCode(viewModel.codeState.code)
+            val code = rememberComposeCode(viewModel.codeState.code, path = "Main.kt", sources = PreludeSources)
             DisposableEffect(code) {
                 target.code = code
                 onDispose { target.code = null }
