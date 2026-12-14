@@ -31,6 +31,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.WavingHand
@@ -74,6 +75,7 @@ import ma7moud3ly.fast.compose.playground.resources.examples_animations
 import ma7moud3ly.fast.compose.playground.resources.examples_canvas
 import ma7moud3ly.fast.compose.playground.resources.examples_components
 import ma7moud3ly.fast.compose.playground.resources.examples_dialogs
+import ma7moud3ly.fast.compose.playground.resources.examples_media
 import ma7moud3ly.fast.compose.playground.resources.examples_welcome
 import ma7moud3ly.fast.compose.playground.resources.logo
 import ma7moud3ly.fast.compose.playground.resources.theme_dark
@@ -388,6 +390,7 @@ private val ExampleCategory.label: StringResource
         ExampleCategory.DIALOGS -> Res.string.examples_dialogs
         ExampleCategory.ANIMATIONS -> Res.string.examples_animations
         ExampleCategory.CANVAS -> Res.string.examples_canvas
+        ExampleCategory.MEDIA -> Res.string.examples_media
     }
 
 private val ExampleCategory.icon: ImageVector
@@ -396,6 +399,7 @@ private val ExampleCategory.icon: ImageVector
         ExampleCategory.DIALOGS -> Icons.Outlined.WebAsset
         ExampleCategory.ANIMATIONS -> Icons.Outlined.Animation
         ExampleCategory.CANVAS -> Icons.Outlined.Brush
+        ExampleCategory.MEDIA -> Icons.Outlined.MusicNote
     }
 
 /**

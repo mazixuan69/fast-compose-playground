@@ -2,7 +2,7 @@
 
 <div class="box">
 
-_Last updated: November 1, 2026_
+_Last updated: December 13, 2026_
 
 ## Privacy Policy
 
@@ -27,7 +27,8 @@ can see it.
 
 The app uses the internet only to:
 
-- load the images your code asks for, such as `AsyncImage(model = "https://...")`, from the address you wrote
+- load the images and sounds your code asks for, such as `AsyncImage(model = "https://...")` or
+  `rememberSound("https://...")`, from the address you wrote
 - open the links you tap, such as GitHub, in your browser
 
 ## Third party libraries

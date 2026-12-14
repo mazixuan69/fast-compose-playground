@@ -34,7 +34,12 @@ kotlin {
 
 android {
     namespace = libs.versions.project.packageName.get()
-    compileSdk = libs.versions.android.compileSdk.get().toInt()
+    // Compose 1.13 needs Android API 37.1 or later.
+    compileSdk {
+        version = release(libs.versions.android.compileSdk.get().toInt()) {
+            minorApiLevel = libs.versions.android.compileSdkMinor.get().toInt()
+        }
+    }
 
     defaultConfig {
         applicationId = libs.versions.project.packageName.get()
@@ -112,7 +117,7 @@ android {
 }
 
 dependencies {
-    implementation(projects.shared)
+    implementation(project(":shared"))
 
     implementation(libs.androidx.activity.compose)
 

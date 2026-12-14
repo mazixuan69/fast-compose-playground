@@ -28,10 +28,10 @@ No compiler, no build: every `@Preview` updates as you type.
 
 ## What it does
 
-**Live previews**: the code runs as you type, with Material 3, icons and network images.
+**Live previews**: the code runs as you type, with Material 3, icons, network images and sound.
 
-**Examples**: 21 ready-made playgrounds of components, dialogs and sheets, animations and gestures, and Canvas
-drawing.
+**Examples**: 22 ready-made playgrounds of components, dialogs and sheets, animations and gestures, Canvas drawing
+and sound.
 
 **Code, split or preview**: show the editor, the preview, or both. Drag the bar between them to resize the panes;
 double click it to reset them.

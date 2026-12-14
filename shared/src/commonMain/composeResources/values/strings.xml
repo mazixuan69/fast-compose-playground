@@ -20,6 +20,7 @@
     <string name="examples_dialogs">Dialogs and sheets</string>
     <string name="examples_animations">Animations and gestures</string>
     <string name="examples_canvas">Canvas</string>
+    <string name="examples_media">Media</string>
 
     <!-- share -->
     <string name="share_title">Share</string>

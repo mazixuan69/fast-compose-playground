@@ -5,7 +5,8 @@ enum class ExampleCategory {
     COMPONENTS,
     DIALOGS,
     ANIMATIONS,
-    CANVAS
+    CANVAS,
+    MEDIA
 }
 
 /**
@@ -45,4 +46,5 @@ val EXAMPLES: List<Example> = listOf(
     Example("Charts", "canvas_charts", ExampleCategory.CANVAS),
     Example("Orbits", "canvas_orbits", ExampleCategory.CANVAS),
     Example("Drawing pad", "drawing_pad", ExampleCategory.CANVAS),
+    Example("Sound", "sound", ExampleCategory.MEDIA),
 )
